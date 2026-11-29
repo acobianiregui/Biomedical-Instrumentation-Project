@@ -28,5 +28,7 @@ namespace Pins {
     //HX711 pins
     constexpr uint8_t HX711_DOUT=D7;//D7; //HX711 data
     constexpr uint8_t HX711_SCK=D8;//D8; //HX711 clock
+    //Solenoid valve
+    constexpr uint8_t VALVE=A7;
 
 }

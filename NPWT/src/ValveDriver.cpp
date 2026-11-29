@@ -14,7 +14,7 @@ void ValveDriver:: close(){
     active_=false;
 }
 
-void ValveDriver::begin(){
+void ValveDriver::open(){
     digitalWrite(pin_,HIGH);
     duration_=0;
     active_=true;

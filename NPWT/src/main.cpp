@@ -93,6 +93,8 @@ void loop() {
   
 }
 
+///////////////Main.c functions///////////////////////////////////
+
 //flow estimation function
 
 float estimateFlow(float previousMass, float currentMass, float deltaTime, float density){
