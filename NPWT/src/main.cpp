@@ -12,6 +12,7 @@
 #include "PumpDriver.h"
 #include "HX711Driver.h"
 #include "ColorSensorDriver.h"
+#include "ValveDriver.h"
 
 //////////////////// DECLARE OBJECTS HERE ! //////////////////////////////////////////
 //PIDController object with params
@@ -25,7 +26,7 @@ PressureSensorDriver pressure2(Wire1, 0.0f, 1.0f, 0x28);
 PumpDriver pump;
 HX711Driver hx711(Pins::HX711_DOUT, Pins::HX711_SCK);
 ColorSensorDriver color(Wire1,0x29);
-
+ValveDriver valve(Pins::VALVE);
 
 
  
@@ -61,6 +62,9 @@ void setup() {
   //load cell
   hx711.setCalibrationFactor(1.0f);
   hx711.tare();
+
+  //valve 
+  valve.begin();
   
 }
 bool pepe=false;
@@ -68,7 +72,9 @@ bool pepe=false;
 void loop() {
   float p1;
   bool ok=pressure1.readPressureMmHg(p1); 
+  //all update logic here
   buzzer.update();
+  valve.update();
   if (millis()-last_update>=ts){ //Sampling 
       //Read sensors
       bluetooth.sendString("Cycle...");
