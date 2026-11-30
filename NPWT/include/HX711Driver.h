@@ -13,9 +13,17 @@ public:
     void setCalibrationFactor(float factor);
     float getWeight();
 
+    void startTare(unsigned samples = 20);
+    void update();
+    bool isTaring() const;
+
 private:
     uint8_t douPin;
     uint8_t sckPin;
     float calibrationFactor;
     long offset;
+    bool taring_ = false;
+    unsigned tareSamples_ = 20;
+    unsigned tareCount_ = 0;
+    int64_t tareSum_ = 0;
 };

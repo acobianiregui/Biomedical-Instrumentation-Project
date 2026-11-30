@@ -12,39 +12,66 @@ void HX711Driver::begin(){
     pinMode(sckPin, OUTPUT);
     calibrationFactor=1.0f;
     offset=0;
+    delay(100);
 }
 
 bool HX711Driver::isReady(){
     return digitalRead(douPin)==LOW;
 }
 
-int32_t HX711Driver::readRaw(){ //If dout is high, DO NOT READ
-    while(!isReady()){
-        //wait for conversion
-    }
-    //now data should be ready
-    //nuance, the HX711 returns data in 24 bits (c2)
-    uint32_t data=0;
-    for(int i=0;i<24;i++){
-        digitalWrite(sckPin, HIGH);
-        data=(data<<1)|digitalRead(douPin);
-        digitalWrite(sckPin, LOW);
-    }
-    //choose channel for next reading´
-    //if we add one more pulse we select channel A with gain 128
-    digitalWrite(sckPin, HIGH);
-    digitalWrite(sckPin, LOW);
+int32_t HX711Driver::readRaw(){
 
-    //Convert the 24 bit two complement to 32 bit int
+    while(!isReady()){
+        delay(1);
+    }
+
+    uint32_t data = 0;
+
+    // Prevent interruptions during communication
+    static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+    portENTER_CRITICAL(&mux);
+
+    delayMicroseconds(1);
+
+    // Read 24 bits
+    for(int i = 0; i < 24; i++){
+
+        digitalWrite(sckPin, HIGH);
+        delayMicroseconds(1);
+
+        data = (data << 1) | digitalRead(douPin);
+
+        digitalWrite(sckPin, LOW);
+        delayMicroseconds(1);
+    }
+
+    // 25th pulse: Channel A, gain 128
+    digitalWrite(sckPin, HIGH);
+    delayMicroseconds(1);
+
+    digitalWrite(sckPin, LOW);
+    delayMicroseconds(1);
+
+    portEXIT_CRITICAL(&mux);
+
+    // Sign extension
     if(data & 0x800000){
         data |= 0xFF000000;
     }
-    return (int32_t)data;
 
+    return (int32_t)data;
 }
 
+
 void HX711Driver::tare(){
-    offset=readRaw();
+
+    int64_t sum = 0;
+
+    for(int i = 0; i < 20; i++){
+        sum += readRaw();
+    }
+
+    offset = sum / 20;
 }
 
 void HX711Driver::setCalibrationFactor(float factor){
@@ -56,3 +83,30 @@ float HX711Driver::getWeight(){
     return (raw-offset)/calibrationFactor;
 }
 
+
+void HX711Driver::startTare(unsigned samples) {
+    if (samples == 0) return;
+
+    tareSamples_ = samples;
+    tareCount_ = 0;
+    tareSum_ = 0;
+    taring_ = true;
+}
+
+void HX711Driver::update() {
+    if (!taring_ || !isReady()) {
+        return;
+    }
+
+    tareSum_ += readRaw();
+    tareCount_++;
+
+    if (tareCount_ >= tareSamples_) {
+        offset = tareSum_ / tareCount_;
+        taring_ = false;
+    }
+}
+
+bool HX711Driver::isTaring() const {
+    return taring_;
+}

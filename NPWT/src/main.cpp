@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include <Wire.h>
-
+#include "HX711.h"
 //Pin configuration
 #include "PinConfig.h"
 //Include drivers made for the project
@@ -65,7 +65,34 @@ void setup() {
 
   //valve 
   valve.begin();
-  
+  // Load cell calibration
+  hx711.setCalibrationFactor(1.0f);
+
+  Serial.println("Remove all weight from the scale");
+  delay(5000);
+
+  hx711.tare();
+
+  Serial.println("Place a known mass on the scale");
+  delay(10000);
+
+  float knownMass = 171.0f; // Known mass in grams
+
+  float reading = 0.0f;
+
+  for (int i = 0; i < 20; i++) {
+      reading += hx711.getWeight();
+      delay(100);
+  }
+
+  reading /= 20.0f;
+
+  float calibrationFactor = reading / knownMass;
+
+  Serial.printf("Calibration factor: %.6f\n", calibrationFactor);
+
+  hx711.setCalibrationFactor(1.0f);
+    
 }
 bool pepe=false;
 //Main code here
@@ -90,11 +117,32 @@ void loop() {
       last_update=millis(); //Update time
   }
   
-  
+  float mass = hx711.getWeight();
+  Serial.printf("Mass: %.2f g\n", mass);
 }
 
-///////////////Main.c functions///////////////////////////////////
 
+/*
+HX711 scale;
+
+void setup() {
+    Serial.begin(115200);
+    scale.begin(32, 33);
+}
+
+void loop() {
+    if (scale.is_ready()) {
+        Serial.printf("Raw: %ld\n", scale.read());
+    }
+    else {
+        Serial.println("HX711 not ready");
+    }
+
+    delay(500);
+}
+
+*/
+///////////////Main.c functions///////////////////////////////////
 //flow estimation function
 
 float estimateFlow(float previousMass, float currentMass, float deltaTime, float density){
