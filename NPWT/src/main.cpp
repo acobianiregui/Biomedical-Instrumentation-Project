@@ -24,10 +24,9 @@ MoistureSensorDriver moistureSensor;
 PressureSensorDriver pressure1(Wire, 0.0f, 1.0f, 0x28); 
 PressureSensorDriver pressure2(Wire1, 0.0f, 1.0f, 0x28);
 PumpDriver pump;
-HX711Driver hx711(Pins::HX711_DOUT, Pins::HX711_SCK);
 ColorSensorDriver color(Wire1,0x29);
 ValveDriver valve(Pins::VALVE);
-
+HX711Driver hx711(Pins::HX711_DOUT,Pins::HX711_SCK);
 
  
 ///////////Set global variables///////////////////////////////////////////////////
@@ -41,6 +40,7 @@ void setup() {
   //Setup configurations (see PinConfig.h for clarification)
   Serial.begin(115200); //Set bit rate for transmission
   bluetooth.begin();
+  delay(5000);
   //Initialize I2C BEFORE probing sensors.
   Wire.begin(Pins::I2C0_SDA, Pins::I2C0_SCL);
   Wire1.begin(Pins::I2C1_SDA, Pins::I2C1_SCL);
@@ -55,92 +55,106 @@ void setup() {
   //Actuators
   pump.init(Pins::PUMP);
   buzzer.init(Pins::BUZZER);
-  pump.setPumpSpeed(0.0f);
+  pump.setPumpSpeed(100.0f);
   //Set atmospheric pressure
   pressure1.readPressureMmHg(atmospheric_pressure);
 
   //load cell
   hx711.setCalibrationFactor(1.0f);
-  hx711.tare();
-
   //valve 
   valve.begin();
   // Load cell calibration
   hx711.setCalibrationFactor(1.0f);
-
-  Serial.println("Remove all weight from the scale");
-  delay(5000);
-
-  hx711.tare();
-
-  Serial.println("Place a known mass on the scale");
-  delay(10000);
-
-  float knownMass = 171.0f; // Known mass in grams
-
-  float reading = 0.0f;
-
-  for (int i = 0; i < 20; i++) {
-      reading += hx711.getWeight();
-      delay(100);
-  }
-
-  reading /= 20.0f;
-
-  float calibrationFactor = reading / knownMass;
-
-  Serial.printf("Calibration factor: %.6f\n", calibrationFactor);
-
-  hx711.setCalibrationFactor(1.0f);
+  color.begin();
     
 }
 bool pepe=false;
 //Main code here
 void loop() {
-  float p1;
+  float p1,p2;
+  uint16_t c=0;
+  uint8_t rgb[3]={0};
   bool ok=pressure1.readPressureMmHg(p1); 
+  bool ok2=pressure2.readPressureMmHg(p2); 
+  bool ok_c=color.readRGB(rgb,c);
   //all update logic here
   buzzer.update();
   valve.update();
   if (millis()-last_update>=ts){ //Sampling 
       //Read sensors
       bluetooth.sendString("Cycle...");
-      //Serial.println("Reading sensors...");
+      Serial.print("Sensor 1: ");
+      Serial.println(p1);
+
+      Serial.print("Sensor 2: ");
+      Serial.println(p2);
+      Serial.print("Moisture level %: "); Serial.println(moistureSensor.readMoisture());
+      if (ok_c) {
+            Serial.printf("R: %u | G: %u | B: %u | C: %u\n",
+                          rgb[0], rgb[1], rgb[2], c);
+
+            Serial.println(color.classifyColor(rgb, c));
+        } else {
+            Serial.println("ERROR: Color reading failed");
+        }
       //PID calculation
       //pump_speed=pid.calculate_correction(620.0f, p1, ts/1000.0f);
       //Serial.println("Current speed"); 
       //Serial.println(pump_speed);
-      //pump.setPumpSpeed(pump_speed);
+      //pump.setPumpSpeed(50);
       //Update actuators
       //Send info
       //moistureSensor.readMoisture();
       last_update=millis(); //Update time
   }
   
-  float mass = hx711.getWeight();
-  Serial.printf("Mass: %.2f g\n", mass);
 }
 
-
 /*
-HX711 scale;
-
 void setup() {
     Serial.begin(115200);
-    scale.begin(32, 33);
+    hx711.begin();
+
+    // 1. Tare the scale
+    Serial.println("Remove all weight");
+    delay(5000);
+
+    hx711.tare();
+    Serial.println("Tare completed");
+
+    // 2. Place known mass
+    Serial.println("Place known mass on scale");
+    delay(10000);
+
+    float knownMass = 171.0f; // Known mass in grams
+
+    // 3. Average 20 measurements
+    float reading = 0.0f;
+
+    for (int i = 0; i < 20; i++) {
+        reading += hx711.getWeight();
+        delay(100);
+    }
+
+    reading /= 20.0f;
+
+    // 4. Calculate calibration factor
+    float calibrationFactor = reading / knownMass;
+
+    Serial.print("Calibration factor: ");
+    Serial.println(calibrationFactor, 6);
+
+    // 5. Apply calibration factor
+    hx711.setCalibrationFactor(calibrationFactor);
 }
 
 void loop() {
-    if (scale.is_ready()) {
-        Serial.printf("Raw: %ld\n", scale.read());
-    }
-    else {
-        Serial.println("HX711 not ready");
-    }
+    Serial.print("Mass: ");
+    Serial.print(hx711.getWeight(), 2);
+    Serial.println(" g");
 
     delay(500);
 }
-
 */
 ///////////////Main.c functions///////////////////////////////////
 //flow estimation function

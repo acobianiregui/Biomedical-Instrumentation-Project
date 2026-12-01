@@ -18,16 +18,25 @@ bool MoistureSensorDriver::isSaturated() {
     return currentMoisture >= saturationThreshold;
 }
 
-float MoistureSensorDriver::readMoisture(){
-    int rawValue=analogRead(moisturePin); //This a value between 0 and 1023
+float MoistureSensorDriver::readMoisture() {
+
+    float rawValue = 0.0f;
+
+    //take avg of 20 measurements
+    for (int i = 0; i < 20; i++) {
+        rawValue += analogRead(moisturePin);
+    }
+
+    rawValue /= 20.0f;
+
     if (wetValue == dryValue) {
-        Serial.println("wetValue and dryValue are the same ");
         currentMoisture = NAN;
         return currentMoisture;
     }
-    currentMoisture=100*(float)(rawValue-dryValue)/(wetValue-dryValue); 
-    currentMoisture=constrain(currentMoisture, 0.0f, 100.0f); //Make sure its capped
-    Serial.println(currentMoisture);
+
+    currentMoisture = 100.0f * (rawValue - dryValue) / (wetValue - dryValue);
+
+    currentMoisture = constrain(currentMoisture, 0.0f, 100.0f);
+
     return currentMoisture;
 }
-

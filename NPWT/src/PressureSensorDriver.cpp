@@ -21,7 +21,13 @@ PressureSensorDriver::PressureSensorDriver(TwoWire& bus,
 
 bool PressureSensorDriver::begin() {
     bus_.beginTransmission(address_);
-    return bus_.endTransmission() == 0;
+
+    uint8_t error = bus_.endTransmission();
+
+    Serial.printf("Address: 0x%02X | I2C error: %u\n",
+                  address_, error);
+
+    return error == 0;
 }
 
 bool PressureSensorDriver::readPressureMmHg(float& pressureMmHg) {
@@ -33,7 +39,7 @@ bool PressureSensorDriver::readPressureMmHg(float& pressureMmHg) {
         return false;
     }
     if (bus_.endTransmission() != 0) {
-
+        //Serial.println("paco aqui");
         return false;
     }
 

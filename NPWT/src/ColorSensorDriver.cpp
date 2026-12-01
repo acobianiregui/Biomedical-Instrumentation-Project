@@ -6,7 +6,7 @@
 namespace {
     constexpr uint32_t OUTPUT_MIN_COUNTS = 1677722UL;
     constexpr uint32_t OUTPUT_MAX_COUNTS = 15099494UL;
-    constexpr uint8_t COMMAND[] = {0xAA, 0x00, 0x00};
+    constexpr uint8_t COMMAND[] = {0xB4};
     constexpr uint8_t STATUS_BUSY = 0x20;
     constexpr uint8_t STATUS_MEMORY_ERROR = 0x04;
     constexpr uint8_t STATUS_MATH_SATURATION = 0x01;
@@ -16,9 +16,36 @@ ColorSensorDriver::ColorSensorDriver(TwoWire& bus, uint8_t address)
     : bus_(bus), address_(address) {
 }
 
-bool ColorSensorDriver::begin(){
+bool ColorSensorDriver::begin() {
+    // Power on
     bus_.beginTransmission(address_);
-    return bus_.endTransmission() == 0;
+    bus_.write(0x80);
+    bus_.write(0x01);
+
+    if (bus_.endTransmission() != 0)
+        return false;
+
+    delay(3);
+
+    // Integration time: 24 ms
+    bus_.beginTransmission(address_);
+    bus_.write(0x81);
+    bus_.write(0xF6);
+
+    if (bus_.endTransmission() != 0)
+        return false;
+
+    // Enable RGBC measurements
+    bus_.beginTransmission(address_);
+    bus_.write(0x80);
+    bus_.write(0x03);
+
+    if (bus_.endTransmission() != 0)
+        return false;
+
+    delay(30);
+
+    return true;
 }
 
 bool ColorSensorDriver :: readRGB(uint8_t (&rgb)[3],uint16_t& c){
@@ -62,33 +89,44 @@ bool ColorSensorDriver :: readRGB(uint8_t (&rgb)[3],uint16_t& c){
 
     return true;
 }
+String ColorSensorDriver::classifyColor(
+    const uint8_t (&rgb)[3], uint16_t c) {
 
-String ColorSensorDriver:: classifyColor(const uint8_t (&rgb)[3], uint16_t c){
     float r = rgb[0];
     float g = rgb[1];
     float b = rgb[2];
 
-    // Example thresholds: must be calibrated
-    if (c < 100) {
+    // Insufficient illumination
+    if (c < 50) {
         return "UNKNOWN";
     }
 
-    if (c < 1000 && r > g && g > b) {
-        return "OPAQUE_BROWN";
-    }
-
-    if (r > 1.4f * g && r > 1.4f * b) {
+    // Red (including pink)
+    if (r >= 1.10f * g &&
+        r >= 1.25f * b &&
+        g <= 1.30f * b) {
         return "CLEAR_RED";
     }
 
-    if (g > 1.3f * r && g > 1.3f * b) {
+    // Green
+    if (g > 1.30f * r &&
+        g > 1.30f * b) {
         return "CLEAR_GREEN";
     }
 
-    if (r > 1.5f * b && g > 1.5f * b) {
+    // Yellow
+    if (r >= 1.50f * b &&
+        g >= 1.50f * b &&
+        r <= 1.30f * g &&
+        g <= 1.30f * r) {
         return "CLEAR_YELLOW";
+    }
+
+    // Brown (regardless of opacity)
+    if (r > 1.30f * g &&
+        g > 1.30f * b) {
+        return "BROWN";
     }
 
     return "UNKNOWN";
 }
-
