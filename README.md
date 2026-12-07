@@ -53,7 +53,9 @@ The firmware is written in C++ using the Arduino framework and PlatformIO. Indiv
 | `BuzzerDriver` | Audible alarm patterns |
 | `BluetoothManager` | BLE communication and sensor data transmission |
 
-### System States
+### System States (main_testing logic)
+
+Even though the final in class demo showed specific parts of the code, the final prototype main code follows a state machine logic to include all the functionalities discussed in the proposal.
 
 | State | Description |
 | --- | --- |
@@ -107,13 +109,13 @@ The integration firmware uses the following initial settings. These are prototyp
 | Target gauge pressure | -125 mmHg |
 | Nominal sampling period | 100 ms |
 | Saturation threshold | 80% (provisional) |
-| Replacement threshold | 70% (provisional; manual confirmation also required) |
-| Occlusion threshold | To be determined experimentally (mmHg) |
-| Vacuum and positive pressure limits | To be determined experimentally (mmHg) |
-| Maximum pump command | To be verified (% PWM duty cycle) |
+| Replacement threshold | 70% (provisional) |
+| Occlusion threshold | about 30 (mmHg) |
+| Vacuum and positive pressure limits | 550 (mmHg abs) |
+| Maximum pump command | 100 (% PWM duty cycle) |
 | Purge duration and recovery timeout | To be validated (ms) |
 | HX711 calibration factor | Measured counts/g |
-| Fluid density | Measured g/mL; initial assumption 1.0 g/mL |
+| Fluid density | preset based on fluid (g/mL)|
 
 The integration firmware disables actuation by default (`ENABLE_BENCH_ACTUATION = false`). Keep it disabled during sensor testing and only enable it on the simulated-wound rig after validating the required settings and actuator behavior.
 
